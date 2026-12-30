@@ -1,7 +1,7 @@
 import pytest
 from pathlib import Path
 from app.services.chunker import TextChunker
-from app.services.cleaner import TextCleaner
+from app.services.cleaner import TextCleaner, clean_extracted_text
 from app.services.chunker import chunk_text
 
 class TestTextChunker:
@@ -108,3 +108,37 @@ def test_chunk_text():
     assert len(chunks) > 0
     assert "text" in chunks[0]
     assert chunks[0]["chunk_id"] == 1
+
+
+def test_word_chunks_keep_topic_metadata_and_sentence_boundaries():
+    text = (
+        "HYPERTENSION\n"
+        "Blood pressure treatment has several options.\n"
+        "Medicines are described in the guideline.\n\n"
+        "DIABETES\n"
+        "Diabetes care includes lifestyle guidance and medicine."
+    )
+
+    chunks = chunk_text(text, chunk_size=12, overlap=3)
+
+    assert chunks
+    assert chunks[0]["section"] == "HYPERTENSION"
+    diabetes_chunks = [chunk for chunk in chunks if chunk["section"] == "DIABETES"]
+    assert diabetes_chunks
+    assert all(chunk["section"] for chunk in chunks)
+
+
+def test_clean_extracted_text_skips_contents_listing_before_real_intro():
+    raw_text = (
+        "--- Page 1 ---\nINDEX\n"
+        "1. Introduction to Rational Use of Medicines 1\n"
+        "--- Page 2 ---\nINTRODUCTION TO RATIONAL USE OF MEDICINES\n"
+        "Guideline content starts here.\n2"
+    )
+
+    cleaned = clean_extracted_text(raw_text)
+
+    assert cleaned.startswith("INTRODUCTION TO RATIONAL USE OF MEDICINES")
+    assert "INDEX" not in cleaned
+    assert "1. Introduction to Rational Use of Medicines 1" not in cleaned
+    assert cleaned.endswith("Guideline content starts here.")

@@ -14,16 +14,16 @@
 
   <style>
     :root {
-      --navy:    #080E1C;
-      --surface: #0F1829;
-      --card:    #141E33;
-      --border:  rgba(255,255,255,0.07);
-      --cyan:    #22D3EE;
-      --emerald: #10B981;
-      --violet:  #A78BFA;
-      --amber:   #FBBF24;
-      --text:    #E2EAFF;
-      --muted:   #6B7FA8;
+      --navy:    #F1F6F5;
+      --surface: #E8F0EF;
+      --card:    rgba(255,255,255,0.82);
+      --border:  rgba(23,60,72,0.12);
+      --cyan:    #087E8B;
+      --emerald: #167A68;
+      --violet:  #45647A;
+      --amber:   #A66A1E;
+      --text:    #173B4A;
+      --muted:   #58717C;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -34,9 +34,9 @@
       font-family: 'DM Sans', sans-serif;
       background-color: var(--navy);
       background-image:
-        radial-gradient(ellipse 80% 60% at 10% 0%, rgba(34,211,238,0.08) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 50% at 90% 10%, rgba(167,139,250,0.08) 0%, transparent 60%),
-        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16,185,129,0.06) 0%, transparent 60%);
+        radial-gradient(ellipse 70% 55% at 10% 0%, rgba(25,126,139,0.08) 0%, transparent 65%),
+        radial-gradient(ellipse 55% 40% at 92% 8%, rgba(57,112,123,0.07) 0%, transparent 62%),
+        linear-gradient(180deg, #F7FAF9 0%, var(--navy) 62%);
       color: var(--text);
       min-height: 100vh;
     }
@@ -117,6 +117,35 @@
       outline: none;
       border-color: var(--cyan);
       box-shadow: 0 0 0 3px rgba(34,211,238,0.12);
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      width: 100%;
+      max-width: 22rem;
+      padding: 4px;
+      gap: 4px;
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.04);
+    }
+    .mode-option {
+      flex: 1;
+      min-height: 42px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: background 0.2s, color 0.2s;
+    }
+    .mode-option[aria-pressed="true"] {
+      background: rgba(34,211,238,0.14);
+      color: var(--cyan);
+    }
+    .mode-option:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
     }
 
     /* ── Select ── */
@@ -217,6 +246,132 @@
       display: flex; align-items: center; justify-content: center;
       flex-shrink: 0;
     }
+
+    .clinical-hero {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      perspective: 900px;
+    }
+    .clinical-hero h1 { color: #173B4A; letter-spacing: -0.035em; }
+    .clinical-visual {
+      position: absolute;
+      z-index: -1;
+      right: 7%;
+      top: 50%;
+      width: 168px;
+      height: 168px;
+      display: grid;
+      place-items: center;
+      transform: translateY(-50%);
+      pointer-events: none;
+      opacity: 0.72;
+    }
+    .clinical-orb {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(8,126,139,0.25);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.95), rgba(207,231,228,0.42) 48%, rgba(23,112,123,0.08) 72%);
+      box-shadow: inset -12px -14px 28px rgba(8,126,139,0.10), 0 18px 42px rgba(23,59,74,0.12);
+      transform-style: preserve-3d;
+      transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+      transition: transform 180ms ease-out;
+    }
+    .clinical-orb::before, .clinical-orb::after {
+      content: '';
+      position: absolute;
+      inset: -10px 24px;
+      border: 1px solid rgba(8,126,139,0.26);
+      border-radius: 50%;
+      transform: rotate(52deg) translateZ(18px);
+    }
+    .clinical-orb::after {
+      inset: 20px -10px;
+      transform: rotate(-42deg) translateZ(-12px);
+      border-color: rgba(22,122,104,0.24);
+    }
+    .clinical-orb-core {
+      color: #087E8B;
+      font: 500 2.7rem/1 'DM Sans', sans-serif;
+      text-shadow: 0 5px 16px rgba(8,126,139,0.2);
+      transform: translateZ(28px);
+    }
+    .citation-item {
+      border: 1px solid rgba(23,60,72,0.10);
+      border-left: 2px solid var(--cyan);
+      background: rgba(255,255,255,0.66);
+      box-shadow: 0 6px 20px rgba(23,59,74,0.035);
+    }
+    .citation-item summary {
+      cursor: pointer;
+      list-style: none;
+    }
+    .citation-item summary::-webkit-details-marker { display: none; }
+    .citation-item summary:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 3px;
+      border-radius: 6px;
+    }
+    .answer-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .mode-toggle {
+      border-color: rgba(23,60,72,0.14);
+      background: rgba(255,255,255,0.72);
+      box-shadow: 0 6px 18px rgba(23,59,74,0.04);
+    }
+    .mode-option[aria-pressed="true"] { background: #DCEFED; color: #075D67; }
+    .mode-option { color: #58717C; }
+    .glass {
+      background: var(--card);
+      border-color: var(--border);
+      box-shadow: 0 16px 42px rgba(23,59,74,0.065), inset 0 1px rgba(255,255,255,0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .info-card { transition: transform 180ms ease, box-shadow 180ms ease; }
+    .info-card:hover { transform: translateY(-3px); box-shadow: 0 20px 46px rgba(23,59,74,0.11); }
+    .accent-border::before { display: none; }
+    .text-white { color: #173B4A !important; }
+    .grad-text {
+      background: none;
+      color: #087E8B;
+      -webkit-text-fill-color: currentColor;
+    }
+    .qa-textarea, .qa-select {
+      background: rgba(255,255,255,0.78);
+      border-color: rgba(23,60,72,0.15);
+      color: var(--text);
+    }
+    .qa-textarea::placeholder { color: #78909A; }
+    .btn-primary { background: #087E8B; color: #fff; }
+    .btn-primary:hover { background: #066A75; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.62);
+      border-color: rgba(23,60,72,0.15);
+      color: #45647A;
+    }
+    header { border-color: rgba(23,60,72,0.10) !important; }
+    .pulse-dot { background: #167A68; }
+
+    @keyframes orb-drift {
+      0%, 100% { translate: 0 0; rotate: 0deg; }
+      50% { translate: 0 -5px; rotate: 3deg; }
+    }
+    @media (max-width: 760px) {
+      .clinical-visual { right: -24px; opacity: 0.3; transform: translateY(-50%) scale(0.78); }
+      .clinical-hero { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+      .glass { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .clinical-orb { animation: orb-drift 7s ease-in-out infinite; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      .clinical-orb { transform: none !important; }
+    }
   </style>
 </head>
 
@@ -228,7 +383,7 @@
   <header class="border-b border-white/[0.06] px-6 py-3">
     <div class="max-w-7xl mx-auto flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="icon-badge" style="background:linear-gradient(135deg,#22D3EE,#818CF8)">
+        <div class="icon-badge" style="background:linear-gradient(135deg,#087E8B,#167A68)">
           <i class="fas fa-stethoscope text-[#030712] text-xl"></i>
         </div>
         <span class="font-['DM_Serif_Display'] text-xl text-white tracking-tight">ClinicalQA</span>
@@ -243,14 +398,17 @@
   <!-- ══════════════════════════════════════════
        HERO HEADER
   ══════════════════════════════════════════ -->
-  <div class="max-w-7xl mx-auto px-6 pt-14 pb-10 text-center">
+  <div id="clinicalHero" class="clinical-hero max-w-7xl mx-auto px-6 pt-14 pb-10 text-center">
+    <div class="clinical-visual" aria-hidden="true">
+      <div class="clinical-orb"><span class="clinical-orb-core">+</span></div>
+    </div>
     <p class="text-xs font-semibold tracking-[0.2em] uppercase mb-4" style="color:var(--cyan)">Evidence-Based Clinical Intelligence</p>
     <h1 class="text-4xl md:text-6xl font-normal mb-4 leading-tight">
       <span class="text-white">Clinical Guideline</span><br>
       <span class="grad-text">QA System</span>
     </h1>
     <p class="text-base md:text-lg max-w-xl mx-auto leading-relaxed" style="color:var(--muted)">
-      Hybrid retrieval · Safety guardrails · Evidence-grounded answers
+      Guideline search · Safety guardrails · Cited evidence
     </p>
   </div>
 
@@ -272,15 +430,15 @@
         <p class="text-xs" style="color:var(--muted)">Click to view details →</p>
       </button>
 
-      <!-- Vector Index -->
+      <!-- Guideline search -->
       <button id="vectorCard"
         class="info-card accent-border glass rounded-2xl p-6 text-left"
         aria-haspopup="dialog" aria-label="View retrieval details">
         <div class="icon-badge mb-5" style="background:rgba(34,211,238,0.10)">
           <i class="fas fa-database text-xl" style="color:var(--cyan)"></i>
         </div>
-        <h3 class="text-lg font-semibold text-white mb-1">Vector Index</h3>
-        <p class="text-sm mb-3" style="color:var(--cyan)">FAISS + Hybrid Search Ready</p>
+        <h3 class="text-lg font-semibold text-white mb-1">Guideline Search</h3>
+        <p class="text-sm mb-3" style="color:var(--cyan)">BM25 keyword retrieval active</p>
         <p class="text-xs" style="color:var(--muted)">Click to view details →</p>
       </button>
 
@@ -318,6 +476,14 @@
               <h2 class="text-2xl text-white">Ask a Clinical Question</h2>
               <p class="text-sm" style="color:var(--muted)">Get a guideline-based answer with source evidence</p>
             </div>
+          </div>
+
+          <div class="mb-4">
+            <div id="modeToggle" class="mode-toggle" role="group" aria-label="Answer style">
+              <button type="button" class="mode-option" data-mode="simple" aria-pressed="true">Simple</button>
+              <button type="button" class="mode-option" data-mode="technical" aria-pressed="false">Technical</button>
+            </div>
+            <p id="modeHint" class="text-xs mt-2" style="color:var(--muted)">Clear, everyday language for a general audience.</p>
           </div>
 
           <textarea
@@ -372,7 +538,12 @@
             </div>
           </div>
 
-          <div id="answerText" class="text-base leading-8" style="color:var(--text)"></div>
+          <div id="answerText" class="answer-copy text-base leading-8" style="color:var(--text)"></div>
+          <p id="fallbackNotice" class="hidden mt-4 text-xs leading-5" role="status"
+            style="color:var(--amber)">
+            <i class="fas fa-book-open mr-1"></i>
+            Direct guideline excerpt — AI summarizer temporarily unavailable.
+          </p>
 
           <div class="mt-6 flex items-start gap-3 rounded-xl px-5 py-4"
             style="background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.2)">
@@ -406,11 +577,11 @@
             </li>
             <li class="flex items-start gap-3">
               <i class="fas fa-circle-check mt-0.5 text-xs" style="color:var(--emerald)"></i>
-              Chunks indexed in FAISS vector store
+              Guideline chunks loaded for search
             </li>
             <li class="flex items-start gap-3">
               <i class="fas fa-circle-check mt-0.5 text-xs" style="color:var(--emerald)"></i>
-              Hybrid retrieval + BM25 reranking active
+              BM25 keyword retrieval active
             </li>
           </ul>
         </div>
@@ -485,9 +656,6 @@
   <script>
     const API_BASE_URL = (window.API_BASE_URL || '').replace(/\/$/, '');
     const API_ASK_URL = API_BASE_URL ? `${API_BASE_URL}/api/ask` : '/api/ask';
-    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[ch]));
 
     /* ── Modal logic ── */
     const modal       = document.getElementById('infoModal');
@@ -529,18 +697,17 @@
         title: 'Guideline Loaded',
         content: `
           <p><strong class="text-white">Document:</strong> Standard Treatment Guidelines</p>
-          <p><strong class="text-white">Status:</strong> Uploaded, cleaned, chunked, and indexed.</p>
+          <p><strong class="text-white">Status:</strong> PDF text extracted, cleaned, and section-chunked.</p>
           <p><strong class="text-white">Usage:</strong> Acts as the primary knowledge base for answering clinical questions.</p>
-          <p><strong class="text-white">Pipeline:</strong> PDF → Text Extraction → Chunking → Embeddings → FAISS Index.</p>`,
+          <p><strong class="text-white">Pipeline:</strong> PDF → Text Extraction → Section-Aware Chunks → BM25 Search.</p>`,
         iconBg: 'rgba(16,185,129,0.12)', iconColor: '#10B981', iconClass: 'fas fa-file-medical'
       },
       vector: {
-        title: 'Vector Index',
+        title: 'Guideline Search',
         content: `
-          <p><strong class="text-white">Vector Store:</strong> FAISS</p>
-          <p><strong class="text-white">Search Type:</strong> Hybrid retrieval with semantic search and BM25-style reranking.</p>
+          <p><strong class="text-white">Search Type:</strong> BM25 keyword retrieval over guideline chunks.</p>
           <p><strong class="text-white">Purpose:</strong> Retrieves the most relevant guideline chunks for each question.</p>
-          <p><strong class="text-white">Benefit:</strong> Improves relevance and reduces hallucinated answers.</p>`,
+          <p><strong class="text-white">Grounding:</strong> Responses are constrained to retrieved sections and checked for source citations and unsupported quantities.</p>`,
         iconBg: 'rgba(34,211,238,0.10)', iconColor: '#22D3EE', iconClass: 'fas fa-database'
       },
       safety: {
@@ -574,9 +741,48 @@
     const clearBtn      = document.getElementById('clearBtn');
     const questionInput = document.getElementById('questionInput');
     const quickQuestion = document.getElementById('quickQuestion');
+    const modeButtons   = document.querySelectorAll('.mode-option');
+    const modeHint      = document.getElementById('modeHint');
     const answerSection = document.getElementById('answerSection');
     const answerText    = document.getElementById('answerText');
+    const fallbackNotice = document.getElementById('fallbackNotice');
     const citationsBox  = document.getElementById('citationsBox');
+    let selectedMode = 'simple';
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    const clinicalHero = document.getElementById('clinicalHero');
+    const clinicalOrb = clinicalHero.querySelector('.clinical-orb');
+    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      clinicalHero.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse') return;
+        const bounds = clinicalHero.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+        const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+        clinicalOrb.style.setProperty('--tilt-x', `${-y * 9}deg`);
+        clinicalOrb.style.setProperty('--tilt-y', `${x * 12}deg`);
+      });
+      clinicalHero.addEventListener('pointerleave', () => {
+        clinicalOrb.style.setProperty('--tilt-x', '0deg');
+        clinicalOrb.style.setProperty('--tilt-y', '0deg');
+      });
+    }
+
+    modeButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        selectedMode = button.dataset.mode;
+        modeButtons.forEach(option => {
+          option.setAttribute('aria-pressed', String(option === button));
+        });
+        modeHint.textContent = selectedMode === 'simple'
+          ? 'Clear, everyday language for a general audience.'
+          : 'Concise clinical language using guideline terminology.';
+      });
+    });
 
     quickQuestion.addEventListener('change', () => {
       if (quickQuestion.value) questionInput.value = quickQuestion.value;
@@ -603,7 +809,7 @@
         const response = await fetch(API_ASK_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question })
+          body: JSON.stringify({ question, mode: selectedMode })
         });
 
         if (!response.ok) {
@@ -614,19 +820,20 @@
         const data = await response.json();
 
         answerSection.classList.remove('hidden');
-        answerText.innerHTML = `<p style="white-space:pre-line">${escapeHtml(data.answer)}</p>`;
+        answerText.textContent = data.answer;
+        fallbackNotice.classList.toggle('hidden', !data.fallback_used);
 
         if (data.citations && data.citations.length > 0) {
           citationsBox.innerHTML = data.citations.map((c, i) => `
-            <div class="citation-item rounded-xl px-4 py-3">
-              <div class="flex items-center gap-2 mb-1">
+            <details class="citation-item rounded-xl px-4 py-3">
+              <summary class="flex items-center gap-2">
                 <span class="text-xs font-bold px-2 py-0.5 rounded-full"
-                  style="background:rgba(34,211,238,0.12);color:var(--cyan)">§${i + 1}</span>
-                <span class="text-xs font-semibold text-white">${escapeHtml(c.source)}</span>
-              </div>
-              <p class="text-xs mb-1" style="color:var(--muted)"><strong style="color:rgba(255,255,255,0.5)">Section:</strong> ${escapeHtml(c.section)}</p>
-              <p class="text-xs italic" style="color:var(--muted)">"${escapeHtml(c.text)}"</p>
-            </div>
+                  style="background:rgba(8,126,139,0.10);color:var(--cyan)">§${i + 1}</span>
+                <span class="text-xs font-semibold" style="color:var(--text)">${escapeHtml(c.section)}</span>
+                <span class="ml-auto text-xs" style="color:var(--muted)">View source</span>
+              </summary>
+              <p class="text-xs mt-3 leading-6" style="color:var(--muted)"><strong>${escapeHtml(c.source)}</strong><br>${escapeHtml(c.text)}</p>
+            </details>
           `).join('');
         } else {
           citationsBox.innerHTML = `
@@ -639,16 +846,18 @@
 
       } catch (error) {
         answerSection.classList.remove('hidden');
+        fallbackNotice.classList.add('hidden');
         answerText.innerHTML = `
           <div class="flex items-start gap-3 rounded-xl px-5 py-4"
             style="background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2)">
             <i class="fas fa-exclamation-circle mt-0.5" style="color:#F87171"></i>
             <div>
               <p class="text-sm font-semibold" style="color:#F87171">Connection Error</p>
-              <p class="text-sm mt-1" style="color:var(--muted)">${escapeHtml(error.message)}</p>
-              <p class="text-xs mt-2" style="color:var(--muted)">Please try again in a moment. If you host the API elsewhere, set <code class="px-1 py-0.5 rounded text-xs" style="background:rgba(255,255,255,0.06)">window.API_BASE_URL</code>.</p>
+              <p id="connectionErrorMessage" class="text-sm mt-1" style="color:var(--muted)"></p>
+              <p class="text-xs mt-2" style="color:var(--muted)">Ensure the FastAPI server is running and the UI is opened from the same host, or set <code class="px-1 py-0.5 rounded text-xs" style="background:rgba(255,255,255,0.06)">window.API_BASE_URL</code>.</p>
             </div>
           </div>`;
+        answerText.querySelector('#connectionErrorMessage').textContent = error.message;
       } finally {
         askBtn.disabled = false;
         askBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Ask Question';
@@ -661,6 +870,7 @@
       questionInput.value = '';
       quickQuestion.value = '';
       answerSection.classList.add('hidden');
+      fallbackNotice.classList.add('hidden');
       citationsBox.innerHTML = `
         <div class="citation-item rounded-xl px-4 py-3 text-sm" style="color:var(--muted);border-left-color:rgba(255,255,255,0.08)">
           No citations yet. Ask a question to see source evidence.

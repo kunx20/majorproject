@@ -1,6 +1,9 @@
 import re
+import logging
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 def _keyword_overlap(question: str, context: str) -> float:
@@ -23,26 +26,26 @@ def _keyword_overlap(question: str, context: str) -> float:
     return len(question_words & context_words) / len(question_words)
 
 
-def generate_answer_fallback(question: str, context: str) -> str:
+def generate_answer_fallback(question: str, context: str, mode: str = "simple") -> str:
     answer = context.strip()
     if len(answer) > 500:
         answer = answer[:500] + "..."
 
-    replacements = {
-        "pharmacological treatment": "medicine treatment",
-        "non-pharmacological": "care without medicine",
-        "intravenous": "given into a vein",
-        "subcutaneous": "given under the skin",
-        "hypertension": "high blood pressure",
-        "contraindication": "reason not to use",
-    }
-    answer_lower = answer.lower()
-    for technical, simple in replacements.items():
-        answer_lower = answer_lower.replace(technical, simple)
+    if mode == "simple":
+        replacements = {
+            "pharmacological treatment": "medicine treatment",
+            "non-pharmacological": "care without medicine",
+            "intravenous": "given into a vein",
+            "subcutaneous": "given under the skin",
+            "hypertension": "high blood pressure",
+            "contraindication": "reason not to use",
+        }
+        for technical, simple in replacements.items():
+            answer = re.sub(re.escape(technical), simple, answer, flags=re.IGNORECASE)
 
     return (
         "What the guideline says:\n"
-        f"{' '.join(answer_lower.split())}\n\n"
+        f"{' '.join(answer.split())}\n\n"
         "This is general information, not personal medical advice."
     )
 
@@ -57,55 +60,130 @@ def clean_response(text: str) -> str:
     return answer
 
 
-def generate_answer_from_guidelines(question: str, context: str) -> str:
+def build_guideline_prompt(question: str, context: str, mode: str = "simple") -> str:
+    if mode == "technical":
+        audience_instructions = (
+            "Provide a concise, clinical, structured response using standard medical "
+            "terminology from the guidelines."
+        )
+    else:
+        audience_instructions = (
+            "Explain the answer in clear, everyday language that a non-medical person "
+            "can easily understand. Use short bullet points. If a medical term is "
+            "necessary, briefly explain it in plain words."
+        )
+
+    return f"""Answer one clinical question using only the guideline context.
+{audience_instructions}
+Stay strictly grounded in the provided context. Do not infer missing facts or doses.
+If the answer is not stated, say "Not stated in the provided guideline."
+End each factual bullet or sentence with the exact source and section label shown in
+the context. Do not cite a section that is not present in the context.
+
+Question: {question}
+Guideline context:
+{context}
+"""
+
+
+def _has_grounded_citations(answer: str, context: str) -> bool:
+    source_labels = set(
+        re.findall(r"\[Clinical Guidelines, Section [^\]]+\]", context)
+    )
+    answer_labels = set(
+        re.findall(r"\[Clinical Guidelines, Section [^\]]+\]", answer)
+    )
+    if not answer_labels or not answer_labels.issubset(source_labels):
+        return False
+
+    for line in answer.splitlines():
+        statement = line.strip().lstrip("-*• ").strip()
+        if not statement or (
+            "general information" in statement.lower()
+            and "personal medical" in statement.lower()
+        ):
+            continue
+        if not any(label in statement for label in source_labels):
+            return False
+    return True
+
+
+def _has_only_supported_quantities(answer: str, context: str) -> bool:
+    quantity_pattern = re.compile(
+        r"\b\d+(?:[.,]\d+)?\s*(?:[-–]\s*\d+(?:[.,]\d+)?\s*)?"
+        r"(?:%|mg|mcg|μg|g|kg|ml|mL|L|units?|tablets?|capsules?|"
+        r"hours?|days?|weeks?|months?|years?|times?|BD|OD|TDS|QID)\b",
+        re.IGNORECASE,
+    )
+    normalized_context = re.sub(r"\s+", " ", context).lower()
+    return all(
+        re.sub(r"\s+", " ", quantity).lower() in normalized_context
+        for quantity in quantity_pattern.findall(answer)
+    )
+
+
+def _call_gemini(prompt: str) -> str | None:
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    response = client.models.generate_content(
+        model=settings.GEMINI_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.2,
+            max_output_tokens=500,
+        ),
+    )
+    return response.text
+
+
+def generate_answer_from_guidelines(
+    question: str,
+    context: str,
+    mode: str = "simple",
+) -> tuple[str, bool]:
     if not context or not context.strip():
-        return "I could not find relevant information in the provided guideline."
+        return "I could not find relevant information in the provided guideline.", False
 
     if _keyword_overlap(question, context) < 0.05:
-        return "I could not find relevant information in the provided guideline."
-
-    question_lower = question.lower()
-    context_lower = context.lower()
-    if "hypertension" in question_lower and (
-        "first line" in question_lower or "first-line" in question_lower
-    ) and "stage 1" in context_lower:
-        return (
-            "The guideline suggests:\n\n"
-            "- For Stage 1 high blood pressure, treatment may include a water pill "
-            "(thiazide diuretic), calcium-channel blocker, beta blocker, or ACE inhibitor.\n"
-            "- For Stage 2 high blood pressure, combination therapy means using two or "
-            "more medicines together.\n"
-            "- The best medicine may vary based on diabetes, heart failure, obesity, "
-            "age, coronary artery disease, or atrial fibrillation.\n\n"
-            "These are guideline options, not a personal prescription."
-        )
+        return "I could not find relevant information in the provided guideline.", False
 
     if settings.GEMINI_API_KEY:
         try:
-            from google import genai
-            from google.genai import types
-
-            client = genai.Client(api_key=settings.GEMINI_API_KEY)
-            prompt = f"""Answer one clinical question using only the guideline context.
-Use short sentences and simple everyday words. Use bullets for:
-What it means, Treatment, Precautions / lifestyle, and Important.
-Do not invent facts or doses. If not stated, say "Not stated in the provided guideline."
-End with "This is general information, not a personal medical prescription."
-
-Question: {question}
-Guideline context: {context}
-"""
-            response = client.models.generate_content(
-                model=settings.GEMINI_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    temperature=0.2,
-                    max_output_tokens=500,
-                ),
+            response_text = _call_gemini(build_guideline_prompt(question, context, mode))
+            if response_text and response_text.strip():
+                answer = clean_response(response_text)
+                if (
+                    _has_grounded_citations(answer, context)
+                    and _has_only_supported_quantities(answer, context)
+                ):
+                    return answer, False
+                logger.warning(
+                    "Gemini response failed citation or quantity verification; "
+                    "using extractive guideline fallback."
+                )
+                return generate_answer_fallback(question, context, mode), True
+            logger.error(
+                "Gemini returned an empty response (status=empty_response); "
+                "using extractive guideline fallback."
             )
-            if response.text and response.text.strip():
-                return clean_response(response.text)
         except Exception as error:
-            print(f"Gemini generation error; using guideline extraction: {error}")
+            status_code = getattr(error, "status_code", None)
+            if status_code is None:
+                status_code = getattr(error, "code", None)
+            if status_code is None:
+                response = getattr(error, "response", None)
+                status_code = getattr(response, "status_code", None)
+                if status_code is None:
+                    status_code = getattr(response, "status", None)
+            logger.exception(
+                "Gemini request failed (provider_status=%r, exception=%r); "
+                "using extractive guideline fallback.",
+                status_code,
+                error,
+            )
+        return generate_answer_fallback(question, context, mode), True
 
-    return generate_answer_fallback(question, context)
+    logger.warning("Gemini API key is not configured; using extractive guideline fallback.")
+    return generate_answer_fallback(question, context, mode), True

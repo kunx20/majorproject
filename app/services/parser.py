@@ -17,7 +17,7 @@ def extract_text_from_pdf(pdf_path: str) -> str:
     pages_text = []
     with fitz.open(file_path) as doc:
         for page_number, page in enumerate(doc, start=1):
-            text = page.get_text("text")
+            text = page.get_text("text", sort=True)
             cleaned_text = text.strip()
             pages_text.append(f"\n--- Page {page_number} ---\n{cleaned_text}")
 

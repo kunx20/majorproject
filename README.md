@@ -1,10 +1,10 @@
 # Clinical Guideline QA System
 
-A FastAPI-based intelligent question-answering system that retrieves evidence-based answers from clinical guidelines using hybrid retrieval (semantic + BM25) with safety guardrails.
+A FastAPI-based question-answering system that retrieves evidence-based answers from clinical guidelines using BM25 keyword retrieval and safety guardrails.
 
 ## Features
 
-✨ **Evidence-Based Retrieval** - Uses FAISS vector database + BM25 hybrid search  
+✨ **Evidence-Based Retrieval** - BM25 keyword search over section-aware guideline chunks
 🔒 **Safety Guardrails** - Detects unsafe medical queries and emergency situations  
 📄 **Smart Text Simplification** - Converts complex medical terminology to simple language  
 🎯 **Citation Support** - Returns source chunks with relevant passages  
@@ -32,7 +32,7 @@ clinical_guideline_QA/
 │   │   ├── ingest.py             # Ingestion models
 │   │   └── __init__.py
 │   └── services/
-│       ├── retriever.py          # Hybrid search & retrieval
+│       ├── retriever.py          # BM25 guideline retrieval
 │       ├── chunker.py            # Text chunking
 │       ├── cleaner.py            # Text cleaning
 │       ├── embedder.py           # Embedding generation
@@ -105,7 +105,8 @@ The project includes `api/index.py` and `vercel.json` for FastAPI deployment.
 Set `GEMINI_API_KEY` and `GEMINI_MODEL` in the hosting provider environment.
 The deployed bundle intentionally excludes PyTorch, Transformers,
 Sentence-Transformers, FAISS, pandas, and Streamlit to stay below serverless
-size limits. The app uses the included BM25 index and guideline metadata.
+size limits. The `/api/ask` path uses BM25 ranking over the included guideline
+metadata.
 
 ## Usage
 
@@ -156,25 +157,43 @@ POST /api/ask
 Content-Type: application/json
 
 {
-  "question": "What is the first-line treatment for hypertension?"
+  "question": "What is the first-line treatment for hypertension?",
+  "mode": "simple"
 }
 ```
+
+`mode` is optional and accepts `simple` (the default) or `technical`. Simple mode
+uses everyday language; technical mode uses concise clinical terminology. Both
+modes are prompted to use only retrieved guideline context and cite its source
+sections. The UI provides the same choice above the question field.
 
 Response:
 ```json
 {
   "question": "What is the first-line treatment for hypertension?",
-  "answer": "For high blood pressure treatment: [simplified answer]",
+  "answer": "For high blood pressure treatment: [answer with guideline section citations]",
   "citations": [
     {
-      "source": "standard-treatment-guidelines",
-      "section": "Chunk 1",
+      "source": "Clinical Guidelines",
+      "section": "Section 1",
       "text": "[relevant excerpt]"
     }
   ],
-  "status": "success"
+  "status": "success",
+  "fallback_used": false,
+  "mode_used": "simple"
 }
 ```
+
+If Gemini is unavailable or fails, the API returns a direct extract from retrieved
+guideline text with `fallback_used: true`; server logs include the provider error
+and status code when available. The UI labels these answers as direct guideline
+excerpts.
+
+To try both modes locally, start the API with the command under **Start the API
+Server**, open `http://localhost:8001/ui`, and select **Simple** or **Technical**
+before submitting a question. Without `GEMINI_API_KEY`, answers use the labeled
+extractive fallback. Run `pytest tests/ -v` to test the API contracts and fallback.
 
 ### Ingest Guideline
 ```
@@ -200,7 +219,7 @@ to change the upload limit and allowed browser origins.
 ## Technical Stack
 
 - **Backend**: FastAPI, Uvicorn
-- **Search**: FAISS (semantic) + BM25 (keyword)
+- **Search**: BM25 keyword retrieval over section-aware guideline chunks
 - **Embeddings**: Sentence-Transformers (all-MiniLM-L6-v2)
 - **Data Processing**: NumPy, scikit-learn
 - **Safety**: Custom medical query detection
@@ -209,10 +228,9 @@ to change the upload limit and allowed browser origins.
 
 ## Key Components
 
-### Hybrid Retrieval System
-- **Semantic Search**: FAISS vector similarity (70% weight)
-- **Keyword Search**: BM25 ranking (30% weight)
-- **Normalization**: Min-max scaling for score alignment
+### Guideline Retrieval
+- **Search**: BM25 keyword ranking over guideline chunk metadata
+- **Chunk metadata**: Each chunk retains its topic/section heading
 
 ### Safety Guardrails
 - Emergency detection (chest pain, choking, etc.)

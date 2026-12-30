@@ -102,14 +102,29 @@ def retrieve_top_chunks(query: str, index_filename: str, metadata_filename: str,
     with open(metadata_path, "r", encoding="utf-8") as f:
         metadata = json.load(f)
 
-    documents = [item["text"] for item in metadata]
+    documents = [
+        f"{item.get('section', '')} {item['text']}"
+        for item in metadata
+    ]
     bm25 = _build_bm25_index(documents)
     query_tokens = tokenize(query)
     query_token_set = set(query_tokens)
     bm25_scores = bm25.get_scores(query_tokens)
+    heading_suffixes = {
+        "disease", "diseases", "mellitus", "syndrome", "syndromes",
+        "disorder", "disorders",
+    }
+
+    def ranking_score(idx):
+        score = float(bm25_scores[idx])
+        section_tokens = set(tokenize(metadata[idx].get("section", "")))
+        if query_token_set and section_tokens - heading_suffixes == query_token_set:
+            score += 8.0
+        return score
+
     ranked_indices = sorted(
         range(len(metadata)),
-        key=lambda idx: float(bm25_scores[idx]),
+        key=ranking_score,
         reverse=True,
     )[:top_k]
     results = []
@@ -118,16 +133,18 @@ def retrieve_top_chunks(query: str, index_filename: str, metadata_filename: str,
         if idx >= len(metadata):
             continue
         item = metadata[idx]
-        document_tokens = set(tokenize(item["text"]))
+        document_tokens = set(tokenize(item.get("section", "")))
+        document_tokens.update(tokenize(item["text"]))
         exact_coverage = (
             len(query_token_set & document_tokens) / len(query_token_set)
             if query_token_set
             else 0.0
         )
-        keyword_score = float(bm25_scores[idx])
+        keyword_score = ranking_score(idx)
         results.append({
             "rank": rank,
             "chunk_id": item["chunk_id"],
+            "section": item.get("section", "Guideline"),
             "text": item["text"],
             "start_word": item["start_word"],
             "end_word": item["end_word"],
